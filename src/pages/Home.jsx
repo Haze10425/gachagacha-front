@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { GRADES, RATES, PITY_MAX } from "@/data/mock.js";
 import { pullMany } from "@/lib/gacha.js";
-import { useGame } from "@/store.jsx";
+import { useGame } from "@/contexts/GameContext.jsx";
 import {
   Button,
   Panel,
@@ -36,8 +36,8 @@ export default function GachaPage() {
   const [result, setResult] = useState(null);
   const [shaking, setShaking] = useState(false);
   const topGrade = result?.list.some((r) => r.grade === "SSR")
-  ? "SSR 획득!"
-  : "결과";
+    ? "SSR 획득!"
+    : "결과";
 
   const handlePull = (count) => {
     if (shaking) return;

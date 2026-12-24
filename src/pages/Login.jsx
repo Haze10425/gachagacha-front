@@ -3,9 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { H1 } from "@/lib/ui.js";
 import { Button, Panel, Field, Checkbox } from "@/components";
 import { login } from "@/api/user.api.js";
+import { useUser } from "@/contexts/UserContext.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { loginUser } = useUser();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,7 +25,7 @@ export default function Login() {
 
       const userData = await login(email, password);
 
-      console.log("로그인 성공:", userData);
+      loginUser(userData);
       navigate("/");
     } catch (error) {
       setError(error.response?.data?.message || "로그인에 실패했습니다.");
