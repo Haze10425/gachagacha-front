@@ -2,24 +2,41 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { H1 } from "@/lib/ui.js";
 import { Button, Panel, Field, Checkbox } from "@/components";
+import { login } from "@/api/user.api.js";
 
 export default function Login() {
   const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPw, setShowPw] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    // TODO: 로그인 API 연동
-    navigate("/");
+
+    try {
+      setError("");
+      setLoading(true);
+
+      const userData = await login(email, password);
+
+      console.log("로그인 성공:", userData);
+      navigate("/");
+    } catch (error) {
+      setError(error.response?.data?.message || "로그인에 실패했습니다.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="flex justify-center">
       <Panel size="lg" className="self-center w-2/5">
         <h1 className={`${H1} mb-5 text-center`}>로그인</h1>
+
         <form onSubmit={onSubmit}>
           <Field
             id="login-email"
@@ -30,6 +47,7 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+
           <Field
             id="login-pw"
             label="비밀번호"
@@ -42,24 +60,30 @@ export default function Login() {
               <button
                 type="button"
                 className="cursor-pointer text-sm text-muted underline"
-                onClick={() => setShowPw((v) => !v)}
+                onClick={() => setShowPw((previousValue) => !previousValue)}
               >
                 {showPw ? "숨기기" : "보기"}
               </button>
             }
           />
+
           <div className="-mt-1 mb-5 flex items-center justify-between">
             <Checkbox checked={remember} onChange={setRemember}>
               로그인 상태 유지
             </Checkbox>
+
             <Link to="/login" className="text-sm text-muted">
               아이디·비밀번호 찾기
             </Link>
           </div>
-          <Button type="submit" variant="pink" block>
-            로그인
+
+          {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+
+          <Button type="submit" variant="pink" block disabled={loading}>
+            {loading ? "로그인 중..." : "로그인"}
           </Button>
         </form>
+
         <p className="mt-5 text-center text-muted">
           아직 계정이 없나요?{" "}
           <Link
