@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { H1 } from "../lib/ui.js";
-import { Button, Panel, Field, Checkbox } from "../components";
+import { Button, Panel, Field, Checkbox, Loader } from "../components";
 import { checkEmail, signup } from "@/api/user.api.js";
 import { getErrorMessage } from "@/api/axios.js";
 
@@ -158,11 +158,12 @@ export default function Signup() {
               <Button
                 type="button"
                 size="sm"
+                className="min-w-[88px]"
                 disabled={!emailValid || checkingEmail}
                 variant="mint"
                 onClick={handleEmailCheck}
               >
-                {checkingEmail ? "확인 중..." : "중복확인"}
+                {checkingEmail ? <Loader size="sm" /> : "중복확인"}
               </Button>
             }
           />
@@ -234,7 +235,7 @@ export default function Signup() {
           )}
 
           <Button type="submit" variant="pink" block disabled={submitting}>
-            {submitting ? "가입 중..." : "가입하기"}
+            {submitting ? <Loader size="sm" /> : "가입하기"}
           </Button>
         </form>
       </Panel>

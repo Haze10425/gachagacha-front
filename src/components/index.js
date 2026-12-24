@@ -14,3 +14,4 @@ export { default as CapsuleChar } from './CapsuleChar.jsx';
 export { default as ItemImage } from './ItemImage.jsx';
 export { default as CapsuleCard } from './CapsuleCard.jsx';
 export { default as CapsuleRegister } from './CapsuleRegister.jsx';
+export { default as Loader } from "./Loader.jsx";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { H1 } from "@/lib/ui.js";
-import { Button, Panel, Field, Checkbox } from "@/components";
+import { Button, Panel, Field, Checkbox, Loader } from "@/components";
 import { login } from "@/api/user.api.js";
 import { useUser } from "@/contexts/UserContext.jsx";
 
@@ -82,7 +82,7 @@ export default function Login() {
           {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
 
           <Button type="submit" variant="pink" block disabled={loading}>
-            {loading ? "로그인 중..." : "로그인"}
+            {loading ? <Loader size="sm" /> : "로그인"}
           </Button>
         </form>
 
