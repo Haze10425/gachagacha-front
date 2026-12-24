@@ -3,13 +3,18 @@ import { cx } from "@/lib/cx.js";
 import { WRAP } from "@/lib/ui.js";
 import { NAV } from "@/data/mock.js";
 import Button from "./Button.jsx";
+import { useUser } from "@/contexts/UserContext.jsx";
 
-export default function Header({ guest }) {
+export default function Header() {
   const navigate = useNavigate();
+  const { user, logoutUser } = useUser();
+
   const handleLogout = () => {
-    // TODO: 서버 로그아웃 요청, 토큰·유저 상태 삭제
+    logoutUser();
     navigate("/login", { replace: true });
   };
+
+  const nickname = user?.email?.split("@")[0];
 
   return (
     <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-bg">
@@ -21,6 +26,7 @@ export default function Header({ guest }) {
           <i className="size-[26px] rounded-full border-[3px] border-ink bg-[linear-gradient(90deg,var(--color-pink)_50%,var(--color-mint)_50%)]" />
           Gacha Gacha
         </Link>
+
         <nav
           aria-label="주요 메뉴"
           className="mr-4 hidden gap-6 self-stretch md:flex"
@@ -41,14 +47,24 @@ export default function Header({ guest }) {
             </NavLink>
           ))}
         </nav>
+
         <div className="flex items-center gap-3">
-          {guest ? (
+          {user ? (
             <>
-              <Button to="/login" size="sm">로그인</Button>
-              <Button to="/signup" size="sm" variant="pink">회원가입</Button>
+              <span className="text-sm font-bold">{nickname}</span>
+              <Button size="sm" onClick={handleLogout}>
+                로그아웃
+              </Button>
             </>
           ) : (
-            <Button size="sm" onClick={handleLogout}>로그아웃</Button>
+            <>
+              <Button to="/login" size="sm">
+                로그인
+              </Button>
+              <Button to="/signup" size="sm" variant="pink">
+                회원가입
+              </Button>
+            </>
           )}
         </div>
       </div>
