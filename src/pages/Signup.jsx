@@ -2,16 +2,19 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { H1 } from "../lib/ui.js";
 import { Button, Panel, Field, Checkbox } from "../components";
+import { checkEmail, signup } from "@/api/user.api.js";
+import { getErrorMessage } from "@/api/axios.js";
 
 const TERMS = [
   { key: "tos", label: "이용약관 동의", required: true },
   { key: "privacy", label: "개인정보 수집·이용 동의", required: true },
 ];
 
-const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const isValidEmail = (email) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 100;
 
 const isValidPassword = (password) =>
-  password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  password.length >= 8 && password.length <= 72;
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -22,15 +25,23 @@ export default function Signup() {
     passwordConfirm: "",
   });
 
-  const [checkedEmail, setCheckedEmail] = useState("");
+  // 중복 확인 결과: { email, available, message } 또는 null
+  const [emailCheck, setEmailCheck] = useState(null);
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
   const [agreements, setAgreements] = useState({
     tos: false,
     privacy: false,
   });
 
-  const emailValid = isValidEmail(formData.email);
-  const emailChecked = checkedEmail === formData.email;
+  const [showValidation, setShowValidation] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
+
+  const normalizedEmail = formData.email.trim().toLowerCase();
+  const emailValid = isValidEmail(normalizedEmail);
+  const emailChecked =
+    emailCheck?.email === normalizedEmail && emailCheck.available === true;
 
   const passwordValid = isValidPassword(formData.password);
   const passwordMatch = formData.password === formData.passwordConfirm;
@@ -46,13 +57,32 @@ export default function Signup() {
     emailChecked &&
     passwordValid &&
     passwordMatch &&
-    requiredAgreementsChecked;
+    requiredAgreementsChecked &&
+    !submitting;
+
+  const emailTone = emailCheck
+    ? emailCheck.available
+      ? "ok"
+      : "err"
+    : undefined;
+
+  const emailHelp =
+    emailCheck?.message ||
+    (showValidation && !emailValid && "올바른 이메일 형식이 아닙니다.") ||
+    (showValidation && !emailChecked && "이메일 중복 확인을 해주세요.") ||
+    undefined;
 
   const handleInputChange = (fieldName) => (event) => {
+    const value = event.target.value;
+
     setFormData((previousData) => ({
       ...previousData,
-      [fieldName]: event.target.value,
+      [fieldName]: value,
     }));
+
+    if (fieldName === "email") setEmailCheck(null);
+
+    setSubmitMessage("");
   };
 
   const handleAllAgreementChange = (checked) => {
@@ -67,19 +97,45 @@ export default function Signup() {
   };
 
   const handleEmailCheck = async () => {
-    if (!emailValid) return;
+    if (!emailValid || checkingEmail) return;
 
-    // TODO: 이메일 중복체크
-    setCheckedEmail(formData.email);
+    setCheckingEmail(true);
+    setEmailCheck(null);
+
+    try {
+      const { available, message } = await checkEmail(normalizedEmail);
+      setEmailCheck({ email: normalizedEmail, available, message });
+    } catch (error) {
+      setEmailCheck({
+        email: normalizedEmail,
+        available: false,
+        message: getErrorMessage(error, "이메일 확인에 실패했습니다."),
+      });
+    } finally {
+      setCheckingEmail(false);
+    }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setShowValidation(true);
 
     if (!canSubmit) return;
 
-    // TODO: 회원가입 폼 전송
-    navigate("/login");
+    try {
+      setSubmitting(true);
+      setSubmitMessage("");
+
+      await signup(normalizedEmail, formData.password);
+
+      alert(`회원가입이 완료되었습니다.`);
+
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setSubmitMessage(getErrorMessage(error, "회원가입에 실패했습니다."));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -96,20 +152,17 @@ export default function Signup() {
             value={formData.email}
             onChange={handleInputChange("email")}
             maxLength={100}
-            tone={emailChecked ? "ok" : undefined}
-            help={
-              emailChecked
-                ? "사용할 수 있는 이메일이에요."
-                : "이메일 형식을 확인해 주세요."
-            }
+            tone={emailTone}
+            help={emailHelp}
             right={
               <Button
+                type="button"
                 size="sm"
-                disabled={!emailValid}
+                disabled={!emailValid || checkingEmail}
                 variant="mint"
                 onClick={handleEmailCheck}
               >
-                중복확인
+                {checkingEmail ? "확인 중..." : "중복확인"}
               </Button>
             }
           />
@@ -122,8 +175,13 @@ export default function Signup() {
               autoComplete="new-password"
               value={formData.password}
               onChange={handleInputChange("password")}
-              tone={formData.password && !passwordValid ? "err" : undefined}
-              help="8자 이상, 영문+숫자 포함"
+              maxLength={72}
+              tone={showValidation && !passwordValid ? "err" : undefined}
+              help={
+                showValidation && !passwordValid
+                  ? "비밀번호는 8자 이상 72자 이하여야 합니다."
+                  : undefined
+              }
             />
 
             <Field
@@ -133,11 +191,9 @@ export default function Signup() {
               autoComplete="new-password"
               value={formData.passwordConfirm}
               onChange={handleInputChange("passwordConfirm")}
-              tone={
-                formData.passwordConfirm && !passwordMatch ? "err" : undefined
-              }
+              tone={showValidation && !passwordMatch ? "err" : undefined}
               help={
-                formData.passwordConfirm && !passwordMatch
+                showValidation && !passwordMatch
                   ? "비밀번호가 일치하지 않습니다."
                   : undefined
               }
@@ -167,8 +223,18 @@ export default function Signup() {
             ))}
           </fieldset>
 
-          <Button type="submit" variant="pink" block disabled={!canSubmit}>
-            가입하기
+          {showValidation && !requiredAgreementsChecked && (
+            <p className="mb-3 text-sm text-red-500">
+              필수 약관에 동의해 주세요.
+            </p>
+          )}
+
+          {submitMessage && (
+            <p className="mb-3 text-sm text-red-500">{submitMessage}</p>
+          )}
+
+          <Button type="submit" variant="pink" block disabled={submitting}>
+            {submitting ? "가입 중..." : "가입하기"}
           </Button>
         </form>
       </Panel>
