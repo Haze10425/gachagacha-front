@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { H1 } from "@/lib/ui.js";
 import { Button, Panel, Field, Checkbox, Loader } from "@/components";
-import { login } from "@/api/user.api.js";
 import { useUser } from "@/contexts/UserContext.jsx";
+import { getErrorMessage } from "@/api/axios.js";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -18,17 +18,16 @@ export default function Login() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
-
+  
     try {
       setError("");
       setLoading(true);
-
-      const userData = await login(email, password);
-
-      loginUser(userData);
+  
+      await loginUser(email, password); // 로그인 요청 + user 저장은 Context가 담당
+  
       navigate("/");
     } catch (error) {
-      setError(error.response?.data?.message || "로그인에 실패했습니다.");
+      setError(getErrorMessage(error, "로그인에 실패했습니다."));
     } finally {
       setLoading(false);
     }
@@ -79,7 +78,7 @@ export default function Login() {
             </Link>
           </div>
 
-          {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+          {error && <p className="mb-3 text-sm text-danger">{error}</p>}
 
           <Button type="submit" variant="pink" block disabled={loading}>
             {loading ? <Loader size="sm" /> : "로그인"}

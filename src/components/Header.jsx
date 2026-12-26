@@ -9,8 +9,8 @@ export default function Header() {
   const navigate = useNavigate();
   const { user, logoutUser } = useUser();
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutUser();
     navigate("/login", { replace: true });
   };
 
@@ -71,3 +71,4 @@ export default function Header() {
     </header>
   );
 }
+ 
