@@ -7,7 +7,7 @@ import { useUser } from "@/contexts/UserContext.jsx";
 
 export default function Header() {
   const navigate = useNavigate();
-  const { user, logoutUser } = useUser();
+  const { user, logoutUser, loading } = useUser();
 
   const handleLogout = async () => {
     await logoutUser();
@@ -48,8 +48,8 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
-          {user ? (
+        <div className="flex min-w-[160px] items-center gap-3">
+          { loading? null : user ? (
             <>
               <span className="text-sm font-bold">{nickname}</span>
               <Button size="sm" onClick={handleLogout}>
