@@ -4,17 +4,12 @@ import { H1 } from "../lib/ui.js";
 import { Button, Panel, Field, Checkbox, Loader } from "../components";
 import { checkEmail, signup } from "@/api/user.api.js";
 import { getErrorMessage } from "@/api/axios.js";
+import { isValidEmail, getPasswordError } from "@/lib/validators.js";
 
 const TERMS = [
   { key: "tos", label: "이용약관 동의", required: true },
   { key: "privacy", label: "개인정보 수집·이용 동의", required: true },
 ];
-
-const isValidEmail = (email) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 100;
-
-const isValidPassword = (password) =>
-  password.length >= 8 && password.length <= 72;
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -43,7 +38,8 @@ export default function Signup() {
   const emailChecked =
     emailCheck?.email === normalizedEmail && emailCheck.available === true;
 
-  const passwordValid = isValidPassword(formData.password);
+  const passwordError = getPasswordError(formData.password);
+  const passwordValid = passwordError === null;
   const passwordMatch = formData.password === formData.passwordConfirm;
 
   const requiredAgreementsChecked = TERMS.filter((term) => term.required).every(
@@ -128,7 +124,7 @@ export default function Signup() {
 
       await signup(normalizedEmail, formData.password);
 
-      alert(`회원가입이 완료되었습니다.`);
+      alert("회원가입이 완료되었습니다.");
 
       navigate("/login", { replace: true });
     } catch (error) {
@@ -179,9 +175,7 @@ export default function Signup() {
               maxLength={72}
               tone={showValidation && !passwordValid ? "err" : undefined}
               help={
-                showValidation && !passwordValid
-                  ? "비밀번호는 8자 이상 72자 이하여야 합니다."
-                  : undefined
+                showValidation && !passwordValid ? passwordError : undefined
               }
             />
 
@@ -200,6 +194,10 @@ export default function Signup() {
               }
             />
           </div>
+
+          <p className="-mt-2 mb-4 text-[13px] text-muted">
+            8~72자, 대문자,소문자,숫자,특수문자를 각각 1개 이상 포함해야 합니다.
+          </p>
 
           <fieldset className="mt-1.5 mb-5 rounded-2xl border-[3px] border-ink bg-bg px-4 py-3">
             <legend className="sr-only">약관 동의</legend>
@@ -225,13 +223,13 @@ export default function Signup() {
           </fieldset>
 
           {showValidation && !requiredAgreementsChecked && (
-            <p className="mb-3 text-sm text-red-500">
+            <p className="mb-3 text-sm text-danger">
               필수 약관에 동의해 주세요.
             </p>
           )}
 
           {submitMessage && (
-            <p className="mb-3 text-sm text-red-500">{submitMessage}</p>
+            <p className="mb-3 text-sm text-danger">{submitMessage}</p>
           )}
 
           <Button type="submit" variant="pink" block disabled={submitting}>
